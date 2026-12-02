@@ -32,7 +32,7 @@ export default function interstage(): Plugin {
   };
 }
 
-function lineAndColumn(source: string, index: number): { line: number; column: number } {
+function lineAndColumn(source: string, index: number) {
   const before = source.slice(0, index).split("\n");
 
   return { line: before.length, column: before.at(-1)!.length };

@@ -1,8 +1,8 @@
 import { d } from "typegpu";
-import { demo, quality } from "../shell.ts";
+import { demo, quality } from "#/shell.ts";
 import * as ink from "./ink.wgsl";
 import shader from "./ink.wgsl?raw";
-import declarations from "../../.contract/ink/ink.d.wgsl.ts?raw";
+import declarations from "#contract/ink/ink.d.wgsl.ts?raw";
 import host from "./main.ts?raw";
 
 const app = await demo({

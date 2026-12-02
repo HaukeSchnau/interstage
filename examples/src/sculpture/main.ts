@@ -1,8 +1,8 @@
 import { d } from "typegpu";
-import { demo } from "../shell.ts";
+import { demo } from "#/shell.ts";
 import * as sculpture from "./sculpture.wgsl";
 import shader from "./sculpture.wgsl?raw";
-import declarations from "../../.contract/sculpture/sculpture.d.wgsl.ts?raw";
+import declarations from "#contract/sculpture/sculpture.d.wgsl.ts?raw";
 import host from "./main.ts?raw";
 
 const app = await demo({

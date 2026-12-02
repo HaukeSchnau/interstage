@@ -142,11 +142,10 @@ export function elementPlacer(
 }
 
 /**
- * Chrome 154 to 156 have updateElementGeometry() but only hit-test by its transform with
- * experimental web platform features on; otherwise, and in Chrome 153 and older, an element is
- * hit-tested where its CSS transform puts it. The one-argument getElementTransform() comes with the
- * newer model, and calling it without that model is a TypeError. Once browsers before 157 are gone,
- * updateElementGeometry() alone will do.
+ * Chrome 154 to 156 hit-test by updateElementGeometry()'s transform only with experimental web
+ * platform features on. Otherwise, and in Chrome 153 and older, an element is hit-tested where
+ * its CSS transform puts it. Without that model the one-argument getElementTransform() throws a
+ * TypeError. Once browsers before 157 are gone, updateElementGeometry() alone will do.
  */
 function followsCanvasTransforms(canvas: HTMLCanvasElement, element: Element) {
   try {

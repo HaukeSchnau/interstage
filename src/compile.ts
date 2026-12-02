@@ -27,7 +27,7 @@ import {
   type TypeExpr,
   type VarDecl,
 } from "./parser.ts";
-import { matrixShape, schemaOf, scopeOf, toTy, vectorShape } from "./types.ts";
+import { parseMatrixName, parseVectorName, schemaOf, scopeOf, toTy } from "./types.ts";
 
 export interface Diagnostic extends Span {
   message: string;
@@ -64,65 +64,77 @@ export interface CompileResult {
   diagnostics: Diagnostic[];
 }
 
-const BUILTINS: Record<string, string> = {
-  vertex_index: "vertexIndex",
-  instance_index: "instanceIndex",
-  clip_distances: "clipDistances",
-  position: "position",
-  front_facing: "frontFacing",
-  frag_depth: "fragDepth",
-  primitive_index: "primitiveIndex",
-  sample_index: "sampleIndex",
-  sample_mask: "sampleMask",
-  local_invocation_id: "localInvocationId",
-  local_invocation_index: "localInvocationIndex",
-  global_invocation_id: "globalInvocationId",
-  workgroup_id: "workgroupId",
-  num_workgroups: "numWorkgroups",
-  subgroup_invocation_id: "subgroupInvocationId",
-  subgroup_size: "subgroupSize",
-  subgroup_id: "subgroupId",
-  num_subgroups: "numSubgroups",
-};
+const BUILTINS = new Map(
+  Object.entries({
+    vertex_index: "vertexIndex",
+    instance_index: "instanceIndex",
+    clip_distances: "clipDistances",
+    position: "position",
+    front_facing: "frontFacing",
+    frag_depth: "fragDepth",
+    primitive_index: "primitiveIndex",
+    sample_index: "sampleIndex",
+    sample_mask: "sampleMask",
+    local_invocation_id: "localInvocationId",
+    local_invocation_index: "localInvocationIndex",
+    global_invocation_id: "globalInvocationId",
+    workgroup_id: "workgroupId",
+    num_workgroups: "numWorkgroups",
+    subgroup_invocation_id: "subgroupInvocationId",
+    subgroup_size: "subgroupSize",
+    subgroup_id: "subgroupId",
+    num_subgroups: "numSubgroups",
+  }),
+);
 
-const SAMPLED_TEXTURES: Record<string, string> = {
-  texture_1d: "texture1d",
-  texture_2d: "texture2d",
-  texture_2d_array: "texture2dArray",
-  texture_3d: "texture3d",
-  texture_cube: "textureCube",
-  texture_cube_array: "textureCubeArray",
-  texture_multisampled_2d: "textureMultisampled2d",
-};
+const SAMPLED_TEXTURES = new Map(
+  Object.entries({
+    texture_1d: "texture1d",
+    texture_2d: "texture2d",
+    texture_2d_array: "texture2dArray",
+    texture_3d: "texture3d",
+    texture_cube: "textureCube",
+    texture_cube_array: "textureCubeArray",
+    texture_multisampled_2d: "textureMultisampled2d",
+  }),
+);
 
-const DEPTH_TEXTURES: Record<string, string> = {
-  texture_depth_2d: "textureDepth2d",
-  texture_depth_2d_array: "textureDepth2dArray",
-  texture_depth_cube: "textureDepthCube",
-  texture_depth_cube_array: "textureDepthCubeArray",
-  texture_depth_multisampled_2d: "textureDepthMultisampled2d",
-};
+const DEPTH_TEXTURES = new Map(
+  Object.entries({
+    texture_depth_2d: "textureDepth2d",
+    texture_depth_2d_array: "textureDepth2dArray",
+    texture_depth_cube: "textureDepthCube",
+    texture_depth_cube_array: "textureDepthCubeArray",
+    texture_depth_multisampled_2d: "textureDepthMultisampled2d",
+  }),
+);
 
-const STORAGE_TEXTURES: Record<string, string> = {
-  texture_storage_1d: "textureStorage1d",
-  texture_storage_2d: "textureStorage2d",
-  texture_storage_2d_array: "textureStorage2dArray",
-  texture_storage_3d: "textureStorage3d",
-};
+const STORAGE_TEXTURES = new Map(
+  Object.entries({
+    texture_storage_1d: "textureStorage1d",
+    texture_storage_2d: "textureStorage2d",
+    texture_storage_2d_array: "textureStorage2dArray",
+    texture_storage_3d: "textureStorage3d",
+  }),
+);
 
-const STORAGE_TEXTURE_ACCESS: Record<string, string> = {
-  read: "read-only",
-  write: "write-only",
-  read_write: "read-write",
-};
+const STORAGE_TEXTURE_ACCESS = new Map(
+  Object.entries({
+    read: "read-only",
+    write: "write-only",
+    read_write: "read-write",
+  }),
+);
 
-const POINTERS: Record<string, string> = {
-  function: "ptrFn",
-  private: "ptrPrivate",
-  workgroup: "ptrWorkgroup",
-  uniform: "ptrUniform",
-  storage: "ptrStorage",
-};
+const POINTERS = new Map(
+  Object.entries({
+    function: "ptrFn",
+    private: "ptrPrivate",
+    workgroup: "ptrWorkgroup",
+    uniform: "ptrUniform",
+    storage: "ptrStorage",
+  }),
+);
 
 /** Names a module can't export: JavaScript's reserved words, and the bindings the module itself declares. */
 const RESERVED = new Set(
@@ -247,8 +259,6 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   const name = (ident: Ident) => b.appendVerbatim(ident.start, ident.end);
   const navigation: Reference[] = [];
 
-  // --- Types ---------------------------------------------------------------------------------
-
   /** Appends the TypeGPU schema for a written type. */
   const schema = (type: TypeExpr, where: "binding" | "value" = "value"): void => {
     const typeName = type.name.name;
@@ -282,7 +292,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
       return;
     }
 
-    const vector = vectorShape(typeName);
+    const vector = parseVectorName(typeName);
 
     if (vector) {
       const scalar = vector.scalar ?? scalarName(0);
@@ -295,7 +305,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
       return;
     }
 
-    const matrix = matrixShape(typeName);
+    const matrix = parseMatrixName(typeName);
 
     if (matrix) {
       const scalar = matrix.scalar ?? scalarName(0);
@@ -339,7 +349,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
         return;
       case "ptr": {
         const space = scalarName(0) ?? "";
-        const pointer = POINTERS[space];
+        const pointer = POINTERS.get(space);
 
         if (!pointer)
           report(
@@ -373,14 +383,20 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
     const typeName = type.name.name;
     const [first, second] = type.args.map((arg) => (arg.kind === "type" ? arg.name.name : ""));
 
-    if (typeName in SAMPLED_TEXTURES) return `d.${SAMPLED_TEXTURES[typeName]}(d.${first || "f32"})`;
+    const sampled = SAMPLED_TEXTURES.get(typeName);
 
-    if (typeName in DEPTH_TEXTURES) return `d.${DEPTH_TEXTURES[typeName]}()`;
+    if (sampled) return `d.${sampled}(d.${first || "f32"})`;
 
-    if (typeName in STORAGE_TEXTURES) {
-      const access = STORAGE_TEXTURE_ACCESS[second ?? "write"] ?? "write-only";
+    const depth = DEPTH_TEXTURES.get(typeName);
 
-      return `d.${STORAGE_TEXTURES[typeName]}(${JSON.stringify(first)}, '${access}')`;
+    if (depth) return `d.${depth}()`;
+
+    const storage = STORAGE_TEXTURES.get(typeName);
+
+    if (storage) {
+      const access = STORAGE_TEXTURE_ACCESS.get(second ?? "write") ?? "write-only";
+
+      return `d.${storage}(${JSON.stringify(first)}, '${access}')`;
     }
 
     if (typeName === "texture_external") return "d.textureExternal()";
@@ -394,7 +410,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
 
     if (builtin) {
       const written = builtin.args[0]?.tokens[0]?.text ?? "";
-      const key = BUILTINS[written];
+      const key = BUILTINS.get(written);
 
       if (!key) report(builtin, DiagnosticCode.Unsupported, `TypeGPU has no '${written}' builtin`);
       b.append(`d.builtin.${key ?? "position"}`);
@@ -435,10 +451,8 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
     for (const [open] of wrappers) b.append(open);
     schema(type);
 
-    for (const [, close] of wrappers.reverse()) b.append(close);
+    for (const [, close] of wrappers.toReversed()) b.append(close);
   };
-
-  // --- Declarations --------------------------------------------------------------------------
 
   b.append(`import { tgpu, d } from 'typegpu';\n`);
 
@@ -621,7 +635,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
 
   const layoutNames = new Map<string, string>();
 
-  for (const [group, entries] of [...groups].sort(([x], [y]) => x - y)) {
+  for (const [group, entries] of [...groups].toSorted(([x], [y]) => x - y)) {
     const layoutName = `layout${group}`;
 
     if (decls.has(layoutName)) {
@@ -701,12 +715,11 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
     const texture = textureSchema(decl.type);
 
     if (texture) {
-      const kind =
-        typeName in STORAGE_TEXTURES
-          ? "storageTexture"
-          : typeName === "texture_external"
-            ? "externalTexture"
-            : "texture";
+      const kind = STORAGE_TEXTURES.has(typeName)
+        ? "storageTexture"
+        : typeName === "texture_external"
+          ? "externalTexture"
+          : "texture";
 
       b.append(`{ ${kind}: ${texture} }`);
 
@@ -913,7 +926,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
       const builtin = decl.returnAttrs.find((attr) => attr.name.name === "builtin");
 
       if (builtin) {
-        const key = BUILTINS[builtin.args[0]?.tokens[0]?.text ?? ""] ?? "position";
+        const key = BUILTINS.get(builtin.args[0]?.tokens[0]?.text ?? "") ?? "position";
         output = () => {
           b.append(`{ ${key}: `);
           decorated(returnType, decl.returnAttrs);
@@ -1049,8 +1062,6 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   return { code: output.text, mappings: output.mappings ?? [], diagnostics };
 }
 
-// --- Helpers -----------------------------------------------------------------------------------
-
 function textOf(source: string, span: Span): string {
   return source.slice(span.start, span.end);
 }
@@ -1072,7 +1083,7 @@ function applyEdits(source: string, span: Span, edits: Array<Span & { text: stri
   let text = "";
   let cursor = span.start;
 
-  for (const edit of [...edits].sort((a, b) => a.start - b.start)) {
+  for (const edit of edits.toSorted((a, b) => a.start - b.start)) {
     text += source.slice(cursor, edit.start) + edit.text;
     cursor = edit.end;
   }
@@ -1134,10 +1145,7 @@ const DECLARATION_KEYWORDS = new Set(["let", "var", "const"]);
  * local declaration hides a module-scope name from the end of its statement to the end of its
  * block.
  */
-function scanBody(
-  fn: FnDecl,
-  decls: Map<string, Decl>,
-): { refs: Reference[]; locals: Reference[]; members: Reference[] } {
+function scanBody(fn: FnDecl, decls: Map<string, Decl>) {
   const tokens = fn.body.tokens;
   const scopes: Array<Set<string>> = [new Set(fn.params.map((param) => param.name.name))];
   const forScopes: number[] = [];

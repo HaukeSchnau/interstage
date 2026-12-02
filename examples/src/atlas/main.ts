@@ -1,8 +1,8 @@
 import { d, std, tgpu } from "typegpu";
-import { demo } from "../shell.ts";
+import { demo } from "#/shell.ts";
 import * as atlas from "./atlas.wgsl";
 import shader from "./atlas.wgsl?raw";
-import declarations from "../../.contract/atlas/atlas.d.wgsl.ts?raw";
+import declarations from "#contract/atlas/atlas.d.wgsl.ts?raw";
 import host from "./main.ts?raw";
 
 const app = await demo({
