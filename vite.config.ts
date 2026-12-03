@@ -49,9 +49,6 @@ export default defineConfig({
     ],
     ignorePatterns: [...Preset.ignorePatterns, ...generated, ...fixtures, ...agentTooling],
     rules: {
-      // Stylesheets are imported for their side effect, which Vite bundles.
-      "import/no-unassigned-import": ["error", { allow: ["**/*.css"] }],
-
       // Indexes in range by construction, mostly the parser's and evaluator's token cursors, and
       // lookups of the demos' own markup: 117 findings, 58 in src/. Checked access is a refactor of
       // the compiler and every demo.
@@ -59,8 +56,8 @@ export default defineConfig({
       "typescript/no-non-null-assertion": "off",
 
       // compile() turns what the parser and constant evaluator throw into diagnostics. Node's
-      // loader hook fails a load by throwing, and the tests assert with node:assert. 71 findings,
-      // 44 in src/; returning failures is a rewrite of the parser and the evaluator.
+      // loader hook fails a load by throwing, and the tests' helpers fail a test that way. 68
+      // findings, 44 in src/; returning failures is a rewrite of the parser and the evaluator.
       // https://github.com/HaukeSchnau/projects-sdk/blob/main/packages/oxlint/src/rules/no-throwing-errors.ts
       "schnau/no-throwing-errors": "off",
 
@@ -101,13 +98,6 @@ export default defineConfig({
       "typescript/no-extraneous-class": "off",
     },
     overrides: [
-      {
-        // A shader module exports WGSL's own names, such as `layout0` and `main`, which two shaders
-        // in one file share, so these files import each shader as a namespace. The rule takes every
-        // relative import for one of our TypeScript modules: 14 findings, all `.wgsl` imports.
-        files: ["examples/src/**", "test/runtime.test.ts"],
-        rules: { "schnau/module-shape": "off" },
-      },
       {
         // The demos import their own source as text (`./main.ts?raw`), which Vite exports as the
         // default. The rule looks for a default export in main.ts itself: 5 findings.
