@@ -12,7 +12,12 @@ export type Ty =
 
 export const SCALARS = new Set(["i32", "u32", "f32", "f16", "bool"]);
 
-const SHORTHAND_SCALAR: Record<string, Scalar> = { i: "i32", u: "u32", f: "f32", h: "f16" };
+const SHORTHAND_SCALAR = new Map<string, Scalar>([
+  ["i", "i32"],
+  ["u", "u32"],
+  ["f", "f32"],
+  ["h", "f16"],
+]);
 
 const SCALAR_SUFFIX: Partial<Record<Scalar, string>> = {
   i32: "i",
@@ -25,17 +30,17 @@ const SCALAR_SUFFIX: Partial<Record<Scalar, string>> = {
 };
 
 /** `vec3f` → 3 and f32, `vec3` → 3 and no element type. */
-export function vectorShape(
+export function parseVectorName(
   name: string,
 ): { size: number; scalar: Scalar | undefined } | undefined {
   const match = /^vec([234])([iufh]?)$/.exec(name);
 
   if (!match) return undefined;
 
-  return { size: Number(match[1]), scalar: match[2] ? SHORTHAND_SCALAR[match[2]] : undefined };
+  return { size: Number(match[1]), scalar: match[2] ? SHORTHAND_SCALAR.get(match[2]) : undefined };
 }
 
-export function matrixShape(
+export function parseMatrixName(
   name: string,
 ): { columns: number; rows: number; scalar: Scalar | undefined } | undefined {
   const match = /^mat([234])x([234])([fh]?)$/.exec(name);
@@ -45,7 +50,7 @@ export function matrixShape(
   return {
     columns: Number(match[1]),
     rows: Number(match[2]),
-    scalar: match[3] ? SHORTHAND_SCALAR[match[3]] : undefined,
+    scalar: match[3] ? SHORTHAND_SCALAR.get(match[3]) : undefined,
   };
 }
 
@@ -87,7 +92,33 @@ export function schemaOf(ty: Ty): string {
 }
 
 export function sameTy(a: Ty, b: Ty): boolean {
-  return JSON.stringify(concretize(a)) === JSON.stringify(concretize(b));
+  return equalTy(concretize(a), concretize(b));
+}
+
+export function equalTy(a: Ty, b: Ty): boolean {
+  switch (a.kind) {
+    case "scalar":
+      return b.kind === "scalar" && a.scalar === b.scalar;
+    case "vector":
+      return b.kind === "vector" && a.size === b.size && a.scalar === b.scalar;
+    case "matrix":
+      return (
+        b.kind === "matrix" && a.columns === b.columns && a.rows === b.rows && a.scalar === b.scalar
+      );
+    case "array":
+      return b.kind === "array" && a.count === b.count && equalTy(a.element, b.element);
+    case "struct":
+      return (
+        b.kind === "struct" &&
+        a.name === b.name &&
+        a.members.length === b.members.length &&
+        a.members.every(([name, type], index) => {
+          const other = b.members[index];
+
+          return other !== undefined && other[0] === name && equalTy(type, other[1]);
+        })
+      );
+  }
 }
 
 export function describeTy(ty: Ty): string {
@@ -141,7 +172,7 @@ export function toTy(type: TypeExpr, scope: TypeScope, seen = new Set<string>())
   };
 
   if (SCALARS.has(name)) return { kind: "scalar", scalar: name as Scalar };
-  const vector = vectorShape(name);
+  const vector = parseVectorName(name);
 
   if (vector) {
     const scalar = vector.scalar ?? elementOf(0);
@@ -151,7 +182,7 @@ export function toTy(type: TypeExpr, scope: TypeScope, seen = new Set<string>())
     return { kind: "vector", size: vector.size, scalar };
   }
 
-  const matrix = matrixShape(name);
+  const matrix = parseMatrixName(name);
 
   if (matrix) {
     const scalar = matrix.scalar ?? elementOf(0);

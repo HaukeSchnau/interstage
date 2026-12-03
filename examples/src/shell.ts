@@ -47,7 +47,7 @@ export interface Frame {
 declare global {
   interface Window {
     /** Read by `scripts/check.ts` to verify each demo in a headless browser. */
-    __interstage?: {
+    interstageStatus?: {
       frames: number;
       errors: string[];
       capture?: string;
@@ -67,8 +67,8 @@ export async function demo<const Controls extends readonly Control[]>(
 ) {
   document.title = `${options.title} · an interstage example`;
   document.body.classList.add("demo");
-  const status: NonNullable<Window["__interstage"]> = { frames: 0, errors: [] };
-  window.__interstage = status;
+  const status: NonNullable<Window["interstageStatus"]> = { frames: 0, errors: [] };
+  window.interstageStatus = status;
   addEventListener("error", (event) => status.errors.push(event.message));
   addEventListener("unhandledrejection", (event) => status.errors.push(String(event.reason)));
 

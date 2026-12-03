@@ -1,8 +1,7 @@
-// Loads every example in Chromium and checks that it draws frames without WebGPU errors. The home
-// page's editor also has to report a type error once the shader changes, and the postcard has to
-// take a click, typing and a press of Send where the canvas draws it.
-// Run after `pnpm run build`, or set ORIGIN to check a deployment. CHROME names the browser; on
-// Linux without a GPU, Chromium's SwiftShader renders WebGPU.
+// Loads every example in Chromium and checks that it draws frames without WebGPU errors, that the
+// editor reports a type error once the shader changes, and that the postcard takes a click, typing
+// and Send where the canvas draws it. Run after `pnpm run build`, or set ORIGIN to check a
+// deployment. CHROME names the browser; without a GPU, Chromium's SwiftShader renders WebGPU.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
@@ -108,14 +107,14 @@ for (const run of runs) {
     const result = await page
       .waitForFunction(
         () =>
-          window.__interstage?.capture ??
-          (window.__interstage?.errors.length ? "failed" : undefined),
+          window.interstageStatus?.capture ??
+          (window.interstageStatus?.errors.length ? "failed" : undefined),
         undefined,
         { timeout: 180_000, polling: 1000 },
       )
       .then(() =>
         page.evaluate(async () => {
-          const { frames, errors, capture } = window.__interstage!;
+          const { frames, errors, capture } = window.interstageStatus!;
 
           if (!capture) return { frames, errors, lit: 0 };
           const image = new Image();
@@ -210,7 +209,7 @@ async function clickDrawn(page: Page, selector: string) {
   const point = await page.evaluate((selector) => {
     const card = document.querySelector<HTMLElement>("#card");
     const control = card?.querySelector<HTMLElement>(selector);
-    const placement = window.__interstage?.placement;
+    const placement = window.interstageStatus?.placement;
 
     if (!card || !control || !placement)
       throw new Error(`${selector} or the card's placement is missing`);

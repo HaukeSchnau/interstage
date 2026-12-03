@@ -4,10 +4,11 @@ import {
   concrete,
   concretize,
   describeTy,
-  matrixShape,
+  equalTy,
+  parseMatrixName,
+  parseVectorName,
   SCALARS,
   toTy,
-  vectorShape,
   type Scalar,
   type Ty,
   type TypeScope,
@@ -35,52 +36,57 @@ const scalar = (type: Scalar, value: number | boolean): Value => ({
 const INT = new Set<Scalar>(["abstract-int", "i32", "u32"]);
 const FLOAT = new Set<Scalar>(["abstract-float", "f32", "f16"]);
 
-const MATH: Record<string, (...args: number[]) => number> = {
-  abs: Math.abs,
-  min: Math.min,
-  max: Math.max,
-  clamp: (x, low, high) => Math.min(Math.max(x, low), high),
-  sqrt: Math.sqrt,
-  sin: Math.sin,
-  cos: Math.cos,
-  tan: Math.tan,
-  pow: Math.pow,
-  exp: Math.exp,
-  exp2: (x) => 2 ** x,
-  log: Math.log,
-  log2: Math.log2,
-  floor: Math.floor,
-  ceil: Math.ceil,
-  round: (x) => {
-    const floor = Math.floor(x);
-    const fraction = x - floor;
+const MATH = new Map<string, (...args: number[]) => number>([
+  ["abs", Math.abs],
+  ["min", Math.min],
+  ["max", Math.max],
+  ["clamp", (x, low, high) => Math.min(Math.max(x, low), high)],
+  ["sqrt", Math.sqrt],
+  ["sin", Math.sin],
+  ["cos", Math.cos],
+  ["tan", Math.tan],
+  ["pow", Math.pow],
+  ["exp", Math.exp],
+  ["exp2", (x) => 2 ** x],
+  ["log", Math.log],
+  ["log2", Math.log2],
+  ["floor", Math.floor],
+  ["ceil", Math.ceil],
+  [
+    "round",
+    (x) => {
+      const floor = Math.floor(x);
+      const fraction = x - floor;
 
-    return fraction === 0.5 ? (floor % 2 === 0 ? floor : floor + 1) : Math.round(x);
-  },
-  radians: (x) => (x * Math.PI) / 180,
-  degrees: (x) => (x * 180) / Math.PI,
-};
+      return fraction === 0.5 ? (floor % 2 === 0 ? floor : floor + 1) : Math.round(x);
+    },
+  ],
+  ["radians", (x) => (x * Math.PI) / 180],
+  ["degrees", (x) => (x * 180) / Math.PI],
+]);
 
-const BINARY_PRECEDENCE: Record<string, number> = {
-  "||": 1,
-  "&&": 2,
-  "|": 3,
-  "^": 4,
-  "&": 5,
-  "==": 6,
-  "!=": 6,
-  "<": 7,
-  ">": 7,
-  "<=": 7,
-  ">=": 7,
-  "<<": 8,
-  ">>": 8,
-  "+": 9,
-  "-": 9,
-  "*": 10,
-  "/": 10,
-  "%": 10,
-};
+const BINARY_PRECEDENCE = new Map(
+  Object.entries({
+    "||": 1,
+    "&&": 2,
+    "|": 3,
+    "^": 4,
+    "&": 5,
+    "==": 6,
+    "!=": 6,
+    "<": 7,
+    ">": 7,
+    "<=": 7,
+    ">=": 7,
+    "<<": 8,
+    ">>": 8,
+    "+": 9,
+    "-": 9,
+    "*": 10,
+    "/": 10,
+    "%": 10,
+  }),
+);
 
 export function evaluate(expr: Expr, env: ConstEnv): Value {
   const tokens = expr.tokens;
@@ -120,7 +126,7 @@ export function evaluate(expr: Expr, env: ConstEnv): Value {
 
     for (;;) {
       const op = operator();
-      const precedence = op ? BINARY_PRECEDENCE[op.text] : undefined;
+      const precedence = op ? BINARY_PRECEDENCE.get(op.text) : undefined;
 
       if (!op || precedence === undefined || precedence < minimum) return left;
       i += op.length;
@@ -253,7 +259,7 @@ export function evaluate(expr: Expr, env: ConstEnv): Value {
   };
 
   const call = (name: string, template: TypeExpr | undefined, args: Value[]): Value => {
-    const math = MATH[name];
+    const math = MATH.get(name);
 
     if (math && !template) return callMath(name, math, args);
 
@@ -271,7 +277,7 @@ export function evaluate(expr: Expr, env: ConstEnv): Value {
     const declaredScalar =
       declared?.kind === "vector" || declared?.kind === "matrix" ? declared.scalar : undefined;
 
-    const vector = vectorShape(name);
+    const vector = parseVectorName(name);
 
     if (vector) {
       const element = vector.scalar ?? declaredScalar ?? inferElement(args);
@@ -279,7 +285,7 @@ export function evaluate(expr: Expr, env: ConstEnv): Value {
       return construct({ kind: "vector", size: vector.size, scalar: element }, args);
     }
 
-    const matrix = matrixShape(name);
+    const matrix = parseMatrixName(name);
 
     if (matrix) {
       const element = matrix.scalar ?? declaredScalar ?? inferElement(args);
@@ -445,7 +451,7 @@ function unifyTy(a: Ty, b: Ty): Ty {
   if (a.kind === "matrix" && b.kind === "matrix" && a.columns === b.columns && a.rows === b.rows)
     return { ...a, scalar: unifyScalar(a.scalar, b.scalar) };
 
-  if (JSON.stringify(a) === JSON.stringify(b)) return a;
+  if (equalTy(a, b)) return a;
   throw new EvalError(`Can't combine ${describeTy(a)} with ${describeTy(b)}`);
 }
 
@@ -708,9 +714,9 @@ function access(value: Value, member: string): Value {
   }
 
   if (value.ty.kind === "vector" && "parts" in value) {
-    const indices = [...member].map((char) =>
-      "xyzw".indexOf(char) >= 0 ? "xyzw".indexOf(char) : "rgba".indexOf(char),
-    );
+    const indices = member
+      .split("")
+      .map((char) => ("xyzw".indexOf(char) >= 0 ? "xyzw".indexOf(char) : "rgba".indexOf(char)));
 
     if (indices.some((index) => index < 0 || index >= value.parts.length))
       throw new EvalError(`Invalid swizzle '.${member}'`);

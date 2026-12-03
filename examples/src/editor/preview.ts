@@ -1,11 +1,11 @@
 import * as typegpu from "typegpu";
 import { tgpu, type TgpuRoot } from "typegpu";
-import { capture } from "../shell.ts";
+import { capture } from "#/shell.ts";
 
 declare global {
   // The modules that the editor's code imports, while it loads; see `load`. A `var` declaration
   // is what puts a property on `globalThis`'s type.
-  var __interstageEditor: Map<string, object> | undefined;
+  var interstageEditorModules: Map<string, object> | undefined;
 }
 
 export type Preview = Awaited<ReturnType<typeof createPreview>>;
@@ -74,8 +74,8 @@ export function createPreview(canvas: HTMLCanvasElement, device: GPUDevice, opti
     pointer.y = ((event.clientY - rect.top) / rect.height) * canvas.height;
   });
 
-  const status: NonNullable<Window["__interstage"]> = { frames: 0, errors: [] };
-  window.__interstage = status;
+  const status: NonNullable<Window["interstageStatus"]> = { frames: 0, errors: [] };
+  window.interstageStatus = status;
   device.addEventListener("uncapturederror", (event) => status.errors.push(event.error.message));
 
   let running: { key: string; root: TgpuRoot; draw: (time: number) => void } | undefined;
@@ -130,7 +130,7 @@ export function createPreview(canvas: HTMLCanvasElement, device: GPUDevice, opti
         ["./page", page],
       ]);
 
-      globalThis.__interstageEditor = modules;
+      globalThis.interstageEditorModules = modules;
 
       try {
         modules.set("./lamp.wgsl", await load(shaderModule));
@@ -152,7 +152,7 @@ export function createPreview(canvas: HTMLCanvasElement, device: GPUDevice, opti
 
         return error instanceof Error ? error.message : String(error);
       } finally {
-        globalThis.__interstageEditor = undefined;
+        globalThis.interstageEditorModules = undefined;
       }
     },
   };
@@ -173,11 +173,11 @@ async function load(code: string): Promise<object> {
       _quote?: string,
       specifier = "",
     ) => {
-      if (!globalThis.__interstageEditor?.has(specifier))
+      if (!globalThis.interstageEditorModules?.has(specifier))
         throw new Error(
           `There is no '${specifier}' here. The editor has typegpu, ./lamp.wgsl and ./page.`,
         );
-      const module = `globalThis.__interstageEditor.get(${JSON.stringify(specifier)})`;
+      const module = `globalThis.interstageEditorModules.get(${JSON.stringify(specifier)})`;
 
       return [
         defaultName && `const ${defaultName} = ${module}.default;`,

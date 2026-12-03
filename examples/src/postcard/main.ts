@@ -1,5 +1,5 @@
 import { tgpu } from "typegpu";
-import { capture, drawer, header, requestAdapter, type ContractFile } from "../shell.ts";
+import { capture, drawer, header, requestAdapter, type ContractFile } from "#/shell.ts";
 import { clothEffect } from "./cloth.ts";
 import { dustEffect } from "./dust.ts";
 import { drawElement, elementPlacer, unsupported } from "./html-in-canvas.ts";
@@ -7,9 +7,9 @@ import { createPage, type Card, type Effect, type Pointer, type Scene } from "./
 import { waterEffect } from "./water.ts";
 import "./style.css";
 
-const status: NonNullable<Window["__interstage"]> = { frames: 0, errors: [] };
+const status: NonNullable<Window["interstageStatus"]> = { frames: 0, errors: [] };
 
-window.__interstage = status;
+window.interstageStatus = status;
 
 addEventListener("error", (event) => status.errors.push(event.message));
 
@@ -80,7 +80,7 @@ document.body.append(
   ]),
 );
 
-// --- The postcard works as a plain form, with or without the canvas ------------------------------
+// The postcard works as a plain form, with or without the canvas.
 
 const clock = byId("clock", HTMLTimeElement);
 const time = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" });
@@ -129,8 +129,6 @@ form.addEventListener("submit", (event) => {
 });
 
 byId("again", HTMLButtonElement).addEventListener("click", () => turn(showForm));
-
-// --- The canvas -----------------------------------------------------------------------------------
 
 /** Stops the canvas for good, once the page falls back to plain HTML. */
 const halt = new AbortController();

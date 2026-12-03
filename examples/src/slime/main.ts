@@ -1,8 +1,8 @@
 import { d } from "typegpu";
-import { demo, quality } from "../shell.ts";
+import { demo, quality } from "#/shell.ts";
 import { slimeSimulation } from "./simulation.ts";
 import shader from "./slime.wgsl?raw";
-import declarations from "../../.contract/slime/slime.d.wgsl.ts?raw";
+import declarations from "#contract/slime/slime.d.wgsl.ts?raw";
 import host from "./simulation.ts?raw";
 
 const app = await demo({

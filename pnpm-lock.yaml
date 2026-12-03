@@ -164,6 +164,12 @@ settings:
 
 catalogs:
   default:
+    '@schnau/oxlint':
+      specifier: ^0.1.1
+      version: 0.1.1
+    '@schnau/tsconfig':
+      specifier: ^0.1.3
+      version: 0.1.3
     tsrs:
       specifier: 7.1.0-beta.tsrs4
       version: 7.1.0-beta.tsrs4
@@ -188,12 +194,12 @@ importers:
         specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
         version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.5)(typescript@7.1.0-beta)(yaml@2.9.1)'
     devDependencies:
-      '@oxlint/plugins':
-        specifier: 1.94.0
-        version: 1.94.0
+      '@schnau/oxlint':
+        specifier: 'catalog:'
+        version: 0.1.1(vite-plus@1.8.0(@types/node@26.6.5)(@vitest/ui@5.1.1)(typescript@7.1.0-beta)(yaml@2.9.1))
       '@schnau/tsconfig':
-        specifier: ^0.1.1
-        version: 0.1.1
+        specifier: 'catalog:'
+        version: 0.1.3
       '@types/node':
         specifier: ^26.1.1
         version: 26.6.5
@@ -1166,8 +1172,18 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
-  '@schnau/tsconfig@0.1.1':
-    resolution: {integrity: sha512-mLrQmKG5grlce+587FTjGqbDbeasUJmX5dVKR41Te4oItMdipxwUHdFY6kOw93XgjH+fItdCEbgnvQynpuY9GA==}
+  '@schnau/oxlint@0.1.1':
+    resolution: {integrity: sha512-Fy1wpnA1ebjnBPhBUJq0M4+Sz8DTTqmtqU/H2dWJuBqqj5LdPPqIm9vc5lliEE0Q4Yrw4v1vKo+b1pfkKE/Yag==}
+    engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
+    peerDependencies:
+      '@effect/tsgo': ^0.73.4 || ^0.74.0
+      vite-plus: ^1.8.0
+    peerDependenciesMeta:
+      '@effect/tsgo':
+        optional: true
+
+  '@schnau/tsconfig@0.1.3':
+    resolution: {integrity: sha512-uumBbJbJ5vdTjJ2aaMdij/9gNTFXvBpy/BRkJHcqgggG0OS3t6sOamffQEi1RRZJ6yzOOPLoE6xnh0jETR0wlg==}
 
   '@testing-library/dom@10.4.2':
     resolution: {integrity: sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==}
@@ -2853,7 +2869,12 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  '@schnau/tsconfig@0.1.1': {}
+  '@schnau/oxlint@0.1.1(vite-plus@1.8.0(@types/node@26.6.5)(@vitest/ui@5.1.1)(typescript@7.1.0-beta)(yaml@2.9.1))':
+    dependencies:
+      '@oxlint/plugins': 1.94.0
+      vite-plus: 1.8.0(@types/node@26.6.5)(@vitest/ui@5.1.1)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  '@schnau/tsconfig@0.1.3': {}
 
   '@testing-library/dom@10.4.2':
     dependencies:

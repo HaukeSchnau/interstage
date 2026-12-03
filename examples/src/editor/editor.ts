@@ -19,8 +19,8 @@ import {
   type DecorationSet,
 } from "@codemirror/view";
 import { compile, type CompileResult } from "interstage";
-import { highlight } from "../highlight.ts";
-import { requestAdapter } from "../shell.ts";
+import { highlight } from "#/highlight.ts";
+import { requestAdapter } from "#/shell.ts";
 import { startChecker } from "./checker.ts";
 import type { Problem } from "./checker.worker.ts";
 import { createPreview, type Preview } from "./preview.ts";
@@ -101,8 +101,6 @@ export function mountEditor() {
 
     return lastCompile.result;
   };
-
-  // --- The three panes --------------------------------------------------------------------------
 
   const common: Extension[] = [
     lineNumbers(),
@@ -241,8 +239,6 @@ export function mountEditor() {
     if (shaderTab.getAttribute("aria-selected") === "true") moduleTab.dataset.changed = "";
   };
 
-  // --- Hovers, completions and go-to-definition ----------------------------------------------
-
   function shaderHover(view: EditorView, position: number) {
     const { code, mappings } = compiled(view.state.doc.toString());
 
@@ -334,8 +330,6 @@ export function mountEditor() {
       shaderView.focus();
     }
   }
-
-  // --- Checking and running -------------------------------------------------------------------
 
   let generation = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -493,8 +487,6 @@ export function mountEditor() {
       lampStatus.textContent = held ?? "Drawn by the code in the editor. Move the pointer over it.";
   }
 
-  // --- Scripted edits ---------------------------------------------------------------------------
-
   let playing = false;
 
   function refreshTries() {
@@ -580,8 +572,6 @@ export function mountEditor() {
   }
 
   refreshTries();
-
-  // --- Start ------------------------------------------------------------------------------------
 
   checkerStatus.textContent = "Loading TypeScript 6 to check main.ts…";
   checker.ready.then(

@@ -35,7 +35,7 @@ const NUMBER = new RegExp(
 // The expression evaluator recombines adjacent `>` tokens into `>>` and `>=`.
 const PUNCT = /->|<<=|<<|<=|==|!=|&&|\|\||\+\+|--|[+\-*/%&|^]=|[@(){}[\]<>,;:.=+\-*/%&|^!~?]/y;
 
-export function tokenize(source: string): { tokens: Token[]; problems: Problem[] } {
+export function tokenize(source: string) {
   const tokens: Token[] = [];
   const problems: Problem[] = [];
   let i = 0;

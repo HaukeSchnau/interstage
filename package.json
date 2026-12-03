@@ -49,8 +49,8 @@
     "ts-content-mapper": "^0.1.0"
   },
   "devDependencies": {
-    "@oxlint/plugins": "1.94.0",
-    "@schnau/tsconfig": "^0.1.1",
+    "@schnau/oxlint": "catalog:",
+    "@schnau/tsconfig": "catalog:",
     "@types/node": "^26.1.1",
     "interstage": "link:.",
     "tsrs": "catalog:",
