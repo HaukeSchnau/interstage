@@ -54,8 +54,8 @@
     "@types/node": "^26.1.1",
     "interstage": "link:.",
     "tsrs": "catalog:",
-    "typegpu": "0.12.8",
-    "typescript": "7.1.0-beta",
+    "typegpu": "0.12.12",
+    "typescript": "7.1.0-dev.20261129.1",
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "webgpu": "^0.6.2"
@@ -84,5 +84,5 @@
   "engines": {
     "node": ">=22.18"
   },
-  "packageManager": "pnpm@12.9.0"
+  "packageManager": "pnpm@12.23.0"
 }
