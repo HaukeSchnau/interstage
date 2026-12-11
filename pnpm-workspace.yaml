@@ -14,9 +14,9 @@ catalog:
   "@schnau/tsconfig": ^0.1.3
   # Exactly the tsrs that Vite+ bundles, so the lint's type check, the build and the tests run one
   # compiler.
-  tsrs: 7.1.0-beta.tsrs7
+  tsrs: 7.1.0-rc.1
   # Vite+ bundles Vite as its core. Every package and plugin resolves that one copy.
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
-  vite-plus: 1.9.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vite-plus: 1.10.0
 overrides:
   vite@*: "catalog:"
