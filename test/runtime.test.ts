@@ -80,18 +80,22 @@ test("a vertex builtin return reaches a fragment builtin parameter", async () =>
   ]);
 });
 
-test("Node's loader hook, interstage/register, gives the module that the Vite plugin gives", () => {
-  const script = [
-    'import { tgpu } from "typegpu";',
-    'import * as compute from "./test/fixtures/runtime/compute.wgsl";',
-    "process.stdout.write(tgpu.resolve([compute.main]));",
-  ].join("\n");
+// interstage/register uses node:module's registerHooks, which Bun doesn't have (README: Node only).
+test.skipIf("bun" in process.versions)(
+  "Node's loader hook, interstage/register, gives the module that the Vite plugin gives",
+  () => {
+    const script = [
+      'import { tgpu } from "typegpu";',
+      'import * as compute from "./test/fixtures/runtime/compute.wgsl";',
+      "process.stdout.write(tgpu.resolve([compute.main]));",
+    ].join("\n");
 
-  const output = execFileSync(
-    process.execPath,
-    ["--import", "interstage/register", "--input-type=module", "--eval", script],
-    { encoding: "utf8" },
-  );
+    const output = execFileSync(
+      process.execPath,
+      ["--import", "interstage/register", "--input-type=module", "--eval", script],
+      { encoding: "utf8" },
+    );
 
-  assert.equal(output, tgpu.resolve([compute.main]));
-});
+    assert.equal(output, tgpu.resolve([compute.main]));
+  },
+);
