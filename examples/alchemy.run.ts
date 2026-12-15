@@ -28,7 +28,7 @@ export default Alchemy.Stack(
     const { stage } = yield* Alchemy.Stack;
 
     const site = yield* Cloudflare.Website.StaticSite("Site", {
-      command: "pnpm run build",
+      command: "bun run build",
       outdir: "dist",
       // The build reads the library in the parent directory too, which the memo's default of
       // hashing this directory would miss.

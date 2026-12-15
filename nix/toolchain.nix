@@ -2,6 +2,7 @@
 import "${sdk}/lib/toolchain.nix" {
   inherit pkgs;
   root = ../.;
+  realNode = true;
 }
 // {
   # Releases stage with `npm stage` (Npm.publish in .calder/ci.ts), and nodejs-slim has no npm.

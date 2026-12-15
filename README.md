@@ -126,8 +126,8 @@ The home page at [interstage.schnau.dev](https://interstage.schnau.dev) opens wi
 The demos there are TypeGPU demos whose shaders are `.wgsl` files imported through interstage: a slime mold simulation, ink in water, a raymarched sculpture, a topographic atlas whose fragment shader is TypeScript calling WGSL, and a postcard form drawn into WebGPU with Chrome's experimental HTML-in-Canvas API. Each has a drawer that shows its shaders next to the declarations interstage writes for them. They live in [`examples/`](examples):
 
 ```sh
-pnpm install
-pnpm --dir examples dev
+bun install
+bun --cwd=examples run dev
 ```
 
 ## Limits
@@ -143,14 +143,16 @@ pnpm --dir examples dev
 ## Development
 
 ```sh
-pnpm install
-pnpm check                    # builds, then vp check: format, lint and type check
-pnpm test                     # vp test run: builds, then runs the tests in test/
-pnpm --dir examples typecheck
-pnpm --dir examples build && pnpm --dir examples check
+bun install
+bun run check                     # builds, then vp check: format, lint and type check
+bun run test                      # vp test run on Node, then on Bun: builds, then runs test/
+bun --cwd=examples run typecheck
+bun --cwd=examples run build && bun --cwd=examples run check
 ```
 
-The tests type-check the fixtures and drive the language server under both `tsc` and `tsrs`. They compile shaders with Tint and run them on Dawn, so they need a WebGPU adapter, like the `validate` option. The repository builds with tsrs, and `vp check` type-checks it with tsrs's linter, which starts content mappers when `TSRS_LINT_RUN_EXTERNAL_CODE=1` is set, as `nix develop` does. `examples/check` loads every demo in Chromium (set `CHROME` to its path) and fails on WebGPU errors or blank frames. It also renames a field in the home page's editor and waits for TypeScript to report it, and it turns on Chromium's HTML-in-Canvas flags for the postcard and sends it once. `nix develop` gives a shell with Node, pnpm, Chromium and Mesa's software Vulkan driver, in which all of it runs without a GPU.
+The catalog in `package.json` pins `tsrs` to exactly the version Vite+ bundles, so the lint's type check, the build and the tests run one compiler, and every package resolves Vite+'s own Vite core. `trustedDependencies` lets only `webgpu` run its install script, which removes macOS's quarantine attribute from `dawn.node`. workerd's, which fetches the runtime for `alchemy dev`, stays blocked.
+
+The tests type-check the fixtures and drive the language server under both `tsc` and `tsrs`. They compile shaders with Tint and run them on Dawn, so they need a WebGPU adapter, like the `validate` option. The repository builds with tsrs, and `vp check` type-checks it with tsrs's linter, which starts content mappers when `TSRS_LINT_RUN_EXTERNAL_CODE=1` is set, as `nix develop` does. `examples/check` loads every demo in Chromium (set `CHROME` to its path) and fails on WebGPU errors or blank frames. It also renames a field in the home page's editor and waits for TypeScript to report it, and it turns on Chromium's HTML-in-Canvas flags for the postcard and sends it once. `nix develop` gives a shell with Bun, Node, Chromium and Mesa's software Vulkan driver, in which all of it runs without a GPU.
 
 [Calder](https://calder.schnau.dev) runs these checks on every push and pull request (`.calder/ci.ts`). A pull request gets a preview of the examples, and `main` deploys them to interstage.schnau.dev. A commit that raises the version in `package.json` stages that version on npm, where a maintainer approves it with 2FA (`npm stage approve <id>`).
 

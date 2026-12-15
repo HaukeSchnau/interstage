@@ -1,6 +1,6 @@
 // Loads every example in Chromium and checks that it draws frames without WebGPU errors, that the
 // editor reports a type error once the shader changes, and that the postcard takes a click, typing
-// and Send where the canvas draws it. Run after `pnpm run build`, or set ORIGIN to check a
+// and Send where the canvas draws it. Run after `bun run build`, or set ORIGIN to check a
 // deployment. CHROME names the browser; without a GPU, Chromium's SwiftShader renders WebGPU.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";

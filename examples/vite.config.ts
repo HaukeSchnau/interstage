@@ -63,7 +63,7 @@ function checkerFiles(): Plugin {
           pending.push(referenced!);
       }
 
-      // pnpm puts a package's dependencies next to it.
+      // Bun's isolated install puts a package's dependencies next to it.
       const packages = dirname(await realpath(dirname(require.resolve("typegpu/package.json"))));
 
       for (const name of ["typegpu", "tinyest", "typed-binary"]) {
