@@ -31,7 +31,12 @@
                 # The tests and the validate option run shaders on Dawn (the webgpu package), here on
                 # Mesa's software Vulkan driver.
                 VK_ICD_FILENAMES = "${pkgs.mesa}/share/vulkan/icd.d/lvp_icd.${pkgs.stdenv.hostPlatform.uname.processor}.json";
-                LD_LIBRARY_PATH = "${pkgs.vulkan-loader}/lib";
+                # Bun, unlike Node, doesn't load libstdc++ itself, so Dawn's dawn.node needs it here
+                # when the tests run under `bun --bun`.
+                LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [
+                  pkgs.vulkan-loader
+                  pkgs.stdenv.cc.cc.lib
+                ];
                 # examples/scripts/check.ts drives this browser.
                 CHROME = "${pkgs.chromium}/bin/chromium";
                 # `vp check` type-checks through tsrs-lint, which starts the tsconfigs' content
