@@ -7,10 +7,10 @@
     "#contract/*": "./.contract/*"
   },
   "scripts": {
-    "contract": "pnpm --dir .. run build && tsrs -p tsconfig.contract.json --runExternalCode",
-    "dev": "pnpm run contract && vp dev",
-    "build": "pnpm run contract && vp build",
-    "typecheck": "pnpm --dir .. run build && tsrs --noEmit --runExternalCode",
+    "contract": "bun --cwd=.. run build && tsrs -p tsconfig.contract.json --runExternalCode",
+    "dev": "bun run contract && vp dev",
+    "build": "bun run contract && vp build",
+    "typecheck": "bun --cwd=.. run build && tsrs --noEmit --runExternalCode",
     "check": "node scripts/check.ts"
   },
   "dependencies": {

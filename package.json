@@ -18,6 +18,18 @@
     "type": "git",
     "url": "git+https://github.com/HaukeSchnau/interstage.git"
   },
+  "workspaces": {
+    "packages": [
+      "examples"
+    ],
+    "catalog": {
+      "@schnau/oxlint": "^0.1.2",
+      "@schnau/tsconfig": "^0.1.3",
+      "tsrs": "7.1.0-beta.tsrs7",
+      "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+      "vite-plus": "1.9.0"
+    }
+  },
   "files": [
     "dist"
   ],
@@ -40,8 +52,8 @@
   },
   "scripts": {
     "build": "tsrs -p tsconfig.build.json",
-    "check": "pnpm build && vp check",
-    "test": "vp test run",
+    "check": "bun run build && vp check",
+    "test": "vp test run && bun --bun vp test run",
     "prepare": "tsrs -p tsconfig.build.json",
     "prepack": "tsrs -p tsconfig.build.json"
   },
@@ -73,6 +85,9 @@
       "optional": true
     }
   },
+  "overrides": {
+    "vite@*": "catalog:"
+  },
   "typescript": {
     "contentMapper": {
       "exec": [
@@ -84,5 +99,7 @@
   "engines": {
     "node": ">=22.18"
   },
-  "packageManager": "pnpm@12.9.0"
+  "trustedDependencies": [
+    "webgpu"
+  ]
 }

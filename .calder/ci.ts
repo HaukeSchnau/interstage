@@ -1,24 +1,24 @@
 import { Calder, On, Step, Task, cmd } from "@calder-ci/core";
-import { Npm, Pnpm, Project, Vp } from "@calder-ci/std";
+import { Bun, Npm, Project, Vp } from "@calder-ci/std";
 import { Schema } from "effect";
 import { flake } from "./flake.ts";
 
 const shell = flake.devShells.ci;
-const install = Pnpm.install({ shell });
+const install = Bun.install({ shell });
 
 /**
  * `vp check`: format, lint and the type check, which runs the content mapper over the tests' own
- * shaders. The mapper is the built dist/mapper.js, and a task starts without dist/, so `pnpm check`
+ * shaders. The mapper is the built dist/mapper.js, and a task starts without dist/, so `bun run check`
  * builds first. Vp.check runs `vp check` alone.
  */
-const check = Task.make("check", { shell, setup: install, run: cmd`pnpm check` });
+const check = Task.make("check", { shell, setup: install, run: cmd`bun run check` });
 /** The whole `vp test` suite, which compiles and runs shaders on Dawn in the shell's software Vulkan driver. */
 const test = Vp.test({ shell, setup: install });
 /** Tint validates every example shader in the type check, and Chromium loads each demo from the build. */
 const examples = Task.make("examples", {
   shell,
   setup: install,
-  run: cmd`bash -c ${"pnpm --dir examples typecheck && pnpm --dir examples build && pnpm --dir examples check"}`,
+  run: cmd`bash -c ${"bun --cwd=examples run typecheck && bun --cwd=examples run build && bun --cwd=examples run check"}`,
 }).pipe(Step.timeout("20 minutes"));
 const checks = [check, test, examples];
 
