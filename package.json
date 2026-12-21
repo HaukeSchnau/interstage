@@ -66,8 +66,8 @@
     "@types/node": "^26.1.1",
     "interstage": "link:.",
     "tsrs": "catalog:",
-    "typegpu": "0.12.8",
-    "typescript": "7.1.0-beta",
+    "typegpu": "0.12.12",
+    "typescript": "7.1.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "webgpu": "^0.6.2"
