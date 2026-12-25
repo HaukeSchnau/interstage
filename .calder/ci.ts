@@ -22,7 +22,7 @@ const examples = Task.make("examples", {
 }).pipe(Step.timeout("20 minutes"));
 const checks = [check, test, examples];
 
-/** The examples at interstage.schnau.dev (examples/alchemy.run.ts), with a preview per pull request. */
+/** The examples at interstage.schnau.dev (examples/alchemy.run.ts). */
 const site = Project.alchemy({
   flake,
   stack: {
@@ -33,7 +33,6 @@ const site = Project.alchemy({
     outputs: { name: "Interstage", schema: Schema.Struct({ url: Schema.String }) },
   },
   checks,
-  previews: { url: (_pr, outputs) => outputs.url },
 });
 
 /** A commit that raises the version stages it on npm, for a maintainer to approve with 2FA. */
